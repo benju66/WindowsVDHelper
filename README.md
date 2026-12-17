@@ -56,6 +56,10 @@ powershell -ExecutionPolicy Bypass -File CommandPalette\build.ps1
 
 Then run **Reload** in Command Palette. Commands: *Virtual desktops* (switch, rename, close, new), *Find window on any desktop* (Enter jumps to it; more actions: move, pin, pin app, always show, bring app windows here), *Pin windows to all desktops* (checklist), *Move window to desktop*, *Move window to a new desktop*, *Show window on all desktops*, *New desktop*, and *Switch to &lt;desktop name&gt;* for every desktop.
 
+## Claude Sandbox
+
+Let Claude use a computer on its own desktop while you keep working on yours. Double-click **ClaudeSandbox.cmd** (or **Claude Sandbox** in the Start menu): it starts a Windows Sandbox (a separate, throwaway Windows with its own mouse and keyboard), puts its window on a desktop named "Claude", and opens the Claude desktop app there. Only `%USERPROFILE%\ClaudeSandbox\Inbox` (read-only) and `Outbox` are shared with it. Needs Windows Pro or Enterprise. See [Documentation/ClaudeSandbox.md](Documentation/ClaudeSandbox.md).
+
 ## Control from other tools
 
 The running app accepts commands (from scripts, AutoHotkey, a Stream Deck, ...):

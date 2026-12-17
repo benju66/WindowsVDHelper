@@ -25,6 +25,8 @@ $exeName = 'WindowsVirtualDesktopHelper.exe'
 $installDir = Join-Path $env:LOCALAPPDATA 'Programs\WindowsVDHelper'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Windows VD Helper.lnk'
 $runKey = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+$sandboxScriptName = 'claude-sandbox.ps1'
+$sandboxShortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Claude Sandbox.lnk'
 
 function Stop-App {
     Get-Process 'WindowsVirtualDesktopHelper' -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -36,6 +38,7 @@ if ($Uninstall) {
     Stop-App
     Remove-ItemProperty -Path $runKey -Name $appName -ErrorAction SilentlyContinue
     Remove-Item $shortcut -ErrorAction SilentlyContinue
+    Remove-Item $sandboxShortcut -ErrorAction SilentlyContinue
     Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
     $extension = Get-AppxPackage -Name 'CmdPalVirtualDesktops' -ErrorAction SilentlyContinue
     if ($extension) {
@@ -81,12 +84,29 @@ $link.WorkingDirectory = $installDir
 $link.Description = 'Virtual desktop number in the tray, switching, moving and pinning windows'
 $link.Save()
 
+# Claude Sandbox (Windows Sandbox for Claude on its own desktop): next to the app, with its own Start menu shortcut
+$sandboxScript = Join-Path $root $sandboxScriptName
+if (Test-Path $sandboxScript) {
+    $installedSandboxScript = Join-Path $installDir $sandboxScriptName
+    Copy-Item $sandboxScript $installedSandboxScript -Force
+    Unblock-File $installedSandboxScript -ErrorAction SilentlyContinue
+    $link = $shell.CreateShortcut($sandboxShortcut)
+    $link.TargetPath = $env:ComSpec
+    $link.Arguments = "/c powershell -NoProfile -ExecutionPolicy Bypass -File `"$installedSandboxScript`" & pause"
+    $link.WorkingDirectory = $installDir
+    $sandboxExe = Join-Path $env:windir 'System32\WindowsSandbox.exe'
+    if (Test-Path $sandboxExe) { $link.IconLocation = "$sandboxExe,0" }
+    $link.Description = 'Windows Sandbox for Claude, on its own virtual desktop'
+    $link.Save()
+}
+
 # Start with Windows (the same entry as the app's own "Startup with Windows" setting)
 New-Item -Path $runKey -Force | Out-Null
 Set-ItemProperty -Path $runKey -Name $appName -Value "`"$installedExe`""
 
 Start-Process $installedExe
 Write-Host "Installed and started. It starts with Windows and is in the Start menu as 'Windows VD Helper'." -ForegroundColor Green
+if (Test-Path $sandboxShortcut) { Write-Host "'Claude Sandbox' in the Start menu starts a Windows Sandbox for Claude on its own desktop." }
 
 # Optional: the Command Palette extension (built from the source code)
 $extensionScript = Join-Path $sourceRoot 'CommandPalette\build.ps1'
